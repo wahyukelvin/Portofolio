@@ -77,7 +77,6 @@ const SecHead = ({ eyebrow, title, sub }) => (
 
 const pad = (n) => String(n).padStart(2, '0');
 
-/* carousel & timeline organisasi */
 function useRow() {
   const ref = useRef(null);
   const [edge, setEdge] = useState({ start: true, end: false });
@@ -126,7 +125,6 @@ const Records = ({ id, eyebrow, title, sub, list, kind, row, onOpen }) => (
   </section>
 );
 
-/* Kartu tautan untuk proyek & publikasi */
 const LinkCard = ({ item, index, kindLabel }) => {
   const kind = item.kind || kindLabel;
   const url = item.link || item.linkLabel || 'Link coming soon';
@@ -294,7 +292,6 @@ const ToolMarqueeRow = ({ category, reverse }) => {
   );
 };
 
-/* Pemilih CV — panel expand/collapse, unduh sesuai peran (dengan Show more) */
 function CvSelector({ options, updated, variant = 'btn-solid', label = 'Download CV', onPick, maxVisible = 5 }) {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -308,7 +305,7 @@ function CvSelector({ options, updated, variant = 'btn-solid', label = 'Download
   const hiddenCount = options.length - maxVisible;
   const shown = hasMore && !showAll ? options.slice(0, maxVisible) : options;
 
-  /* Klik di luar & tombol Esc menutup panel */
+  
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e) => {
@@ -325,14 +322,12 @@ function CvSelector({ options, updated, variant = 'btn-solid', label = 'Download
     };
   }, [open]);
 
-  /* Panel tertutup -> daftar kembali ringkas (setelah animasi tutup selesai) */
   useEffect(() => {
     if (open) return;
     const t = setTimeout(() => setShowAll(false), 260);
     return () => clearTimeout(t);
   }, [open]);
 
-  /* Setelah "Show more", gulir ke item pertama yang baru muncul */
   useEffect(() => {
     if (!showAll) return;
     const list = listRef.current;
@@ -484,7 +479,6 @@ export default function Portfolio() {
     document.body.appendChild(script);
   }, []);
 
-  /* Reveal, progress bar, scrollspy, progress baca */
   useEffect(() => {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
