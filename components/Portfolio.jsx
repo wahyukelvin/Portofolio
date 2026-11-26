@@ -48,6 +48,7 @@ const Ic = {
   shield: (p) => <svg viewBox="0 0 24 24" {...s} {...p}><path d="M12 3 5 6v5.5c0 4.3 2.9 7.9 7 9.5 4.1-1.6 7-5.2 7-9.5V6z" /><path d="m9 12 2.2 2.2L15.5 10" /></svg>,
   headset: (p) => <svg viewBox="0 0 24 24" {...s} {...p}><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.6" /><rect x="17" y="14" width="4" height="6" rx="1.6" /></svg>,
   clock: (p) => <svg viewBox="0 0 24 24" {...s} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>,
+  grid: (p) => <svg viewBox="0 0 24 24" {...s} {...p}><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" /></svg>,
 };
 
 const GRAD = [
@@ -176,7 +177,7 @@ const ProjectCard = ({ item, index, onOpen }) => (
 /* Kartu karya desain grafis */
 const DesignCard = ({ item, onOpen }) => (
   <button className="design-card rv" onClick={onOpen}>
-    <div className="design-img-wrap" style={item.img ? { backgroundImage: `url(${item.img})` } : undefined}>
+    <div className="design-img-wrap">
       {item.img
         ? <img className="design-img" src={item.img} alt={item.title} loading="lazy" />
         : <div className="design-img ph">Photo slot<br />{item.title}</div>}
@@ -391,30 +392,60 @@ function CvSelector({ options, updated, variant = 'btn-solid', label = 'Download
 }
 
 const FILES = {
-    cv: { href: '/files/CV-Wahyu.pdf', name: 'CV - Wahyu Kelvin Sihite.pdf' },
-    portfolio: { href: '/files/Portofolio-Wahyu.pdf', name: 'Portofolio - Wahyu Kelvin Sihite.pdf' },
-  };
-  const DownloadBtn = ({ which, variant, children }) => (
+  portfolio: { href: '/files/Portofolio-Wahyu.pdf', name: 'Portofolio - Wahyu Kelvin Sihite.pdf' },
+};
+const DownloadBtn = ({ which, variant, onDownload, children }) => (
   <a className={'btn ' + (variant || '')} href={FILES[which].href} download={FILES[which].name}
-      onClick={() => say('Downloading ' + FILES[which].name)}>
+     onClick={() => onDownload?.(FILES[which])}>
     <Ic.download />{children}
   </a>
 );
+
+function Typewriter({ words }) {
+  const [typed, setTyped] = useState('');
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setTyped(words[0]); return; }
+    let w = 0, c = 0, del = false, timer;
+    const step = () => {
+      const word = words[w];
+      c += del ? -1 : 1;
+      setTyped(word.slice(0, c));
+      let wait = del ? 34 : 62;
+      if (!del && c === word.length) { del = true; wait = 1500; }
+      else if (del && c === 0) { del = false; w = (w + 1) % words.length; wait = 260; }
+      timer = setTimeout(step, wait);
+    };
+    timer = setTimeout(step, 400);
+    return () => clearTimeout(timer);
+  }, [words]);
+
+  return <><span>{typed}</span><span className="caret" /></>;
+}
+
+const QUICK_TABS = [
+  { id: 'profil', label: 'Profile', icon: 'id' },
+  { id: 'pengalaman', label: 'Experience', icon: 'briefcase' },
+  { id: 'proyek', label: 'Projects', icon: 'layers' },
+  { id: 'kontak', label: 'Contact', icon: 'mail' },
+];
 
 /* ---------------- Halaman ---------------- */
 export default function Portfolio() {
   const p = D.profile;
   const [theme, setTheme] = useState('light');
   const [menu, setMenu] = useState(false);
+  const [activeId, setActiveId] = useState('profil');
+  const navLock = useRef(0);
+  const tabbarRef = useRef(null);
   const [tab, setTab] = useState(0);
   const [creativeTab, setCreativeTab] = useState(0);
   const [designExpanded, setDesignExpanded] = useState(false);
   const [videoExpanded, setVideoExpanded] = useState(false);
-  const PREVIEW_COUNT = 5; // 2 kolom x 4 baris
+  const PREVIEW_COUNT = 5; 
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState('');
   const [showTop, setShowTop] = useState(false);
-  const [typed, setTyped] = useState('');
   const barRef = useRef(null);
   const toastT = useRef(null);
 
@@ -422,8 +453,8 @@ export default function Portfolio() {
   const [coverClosing, setCoverClosing] = useState(false);
 
   useEffect(() => {
-    document.body.style.overflow = cover ? 'hidden' : '';
-  }, [cover]);
+    document.body.style.overflow = (cover || modal) ? 'hidden' : '';
+  }, [cover, modal]);
 
   const handleStart = () => {
     setCoverClosing(true);
@@ -449,22 +480,22 @@ export default function Portfolio() {
     try { localStorage.setItem('wks-theme', theme); } catch {}
   }, [theme]);
 
-  useEffect(() => {
-    const words = p.typed?.length ? p.typed : p.roles;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setTyped(words[0]); return; }
-    let w = 0, c = 0, del = false, timer;
-    const step = () => {
-      const word = words[w];
-      c += del ? -1 : 1;
-      setTyped(word.slice(0, c));
-      let wait = del ? 34 : 62;
-      if (!del && c === word.length) { del = true; wait = 1500; }
-      else if (del && c === 0) { del = false; w = (w + 1) % words.length; wait = 260; }
-      timer = setTimeout(step, wait);
-    };
-    timer = setTimeout(step, 400);
-    return () => clearTimeout(timer);
-  }, [p]);
+  // useEffect(() => {
+  //   const words = p.typed?.length ? p.typed : p.roles;
+  //   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setTyped(words[0]); return; }
+  //   let w = 0, c = 0, del = false, timer;
+  //   const step = () => {
+  //     const word = words[w];
+  //     c += del ? -1 : 1;
+  //     setTyped(word.slice(0, c));
+  //     let wait = del ? 34 : 62;
+  //     if (!del && c === word.length) { del = true; wait = 1500; }
+  //     else if (del && c === 0) { del = false; w = (w + 1) % words.length; wait = 260; }
+  //     timer = setTimeout(step, wait);
+  //   };
+  //   timer = setTimeout(step, 400);
+  //   return () => clearTimeout(timer);
+  // }, [p]);
 
   useEffect(() => {
     const existing = document.querySelector('script[src="//www.instagram.com/embed.js"]');
@@ -479,6 +510,7 @@ export default function Portfolio() {
     document.body.appendChild(script);
   }, []);
 
+     /* Reveal, progress bar, scrollspy, progress baca, tab bar mini */
   useEffect(() => {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
@@ -512,16 +544,38 @@ export default function Portfolio() {
       entries.forEach((en) => {
         if (!en.isIntersecting) return;
         links.forEach((a) => a.setAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id ? 'true' : 'false'));
+        if (Date.now() >= navLock.current) setActiveId(en.target.id);
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
     document.querySelectorAll('section[id]').forEach((sec) => spy.observe(sec));
 
+    /* Tab bar: mengecil saat scroll turun, membesar saat scroll naik (tanpa render ulang React) */
+    let lastY = Math.max(0, window.scrollY);
+    let anchorY = lastY;
+    let dir = 0;
+    const trackBar = (y) => {
+      const bar = tabbarRef.current;
+      if (!bar) return;
+      if (Date.now() < navLock.current) { lastY = y; anchorY = y; return; }  // abaikan scroll akibat klik menu
+      const d = y - lastY;
+      if (d === 0) return;
+      const nd = d > 0 ? 1 : -1;
+      if (nd !== dir) { dir = nd; anchorY = lastY; }
+      lastY = y;
+      const travelled = Math.abs(y - anchorY);
+      if (y < 80) bar.classList.remove('mini');
+      else if (dir > 0 && travelled > 28) bar.classList.add('mini');
+      else if (dir < 0 && travelled > 14) bar.classList.remove('mini');
+    };
+
     const onScroll = () => {
       const h = document.documentElement;
-      const pct = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
+      const y = Math.max(0, h.scrollTop);
+      const pct = y / Math.max(1, h.scrollHeight - h.clientHeight);
       if (barRef.current) barRef.current.style.width = (pct * 100).toFixed(2) + '%';
-      setShowTop(h.scrollTop > 700);
+      setShowTop(y > 700);
       revealVisible();
+      trackBar(y);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -545,7 +599,6 @@ export default function Portfolio() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-  useEffect(() => { document.body.style.overflow = modal ? 'hidden' : ''; }, [modal]);
 
   const say = (msg) => {
     setToast(msg);
@@ -579,6 +632,37 @@ export default function Portfolio() {
     return { img: c.img, alt: c.title, date: c.date, title: c.title, sub: c.issuer, body: c.desc };
   };
   const m = modalData();
+
+ const quickIdx = QUICK_TABS.findIndex((t) => t.id === activeId);
+  const activeIdx = quickIdx === -1 ? QUICK_TABS.length : quickIdx;
+  const glowIdx = menu ? QUICK_TABS.length : activeIdx;   // popup terbuka -> indikator pindah ke More
+  const goTo = (id) => (e) => {
+  e.preventDefault();
+  navLock.current = Date.now() + 1200;
+  setActiveId(id);
+  setMenu(false);
+  tabbarRef.current?.classList.remove('mini');
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const behavior = reduce ? 'auto' : 'smooth';
+  el.scrollIntoView({ behavior, block: 'start' });
+
+  /* koreksi bila posisi meleset karena gambar lazy-load mengubah tinggi halaman */
+  setTimeout(() => {
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      if (Math.abs(el.getBoundingClientRect().top - pad) > 24) {
+        navLock.current = Date.now() + 700;
+        el.scrollIntoView({ behavior, block: 'start' });
+      }
+    }, 1000);
+  };
+
+  const NAV_MAP = Object.fromEntries(D.nav.map(([id, label, icon]) => [id, { id, label, icon }]));
+
+  const MORE_GROUPS = [
+    ['perjalanan', 'organisasi', 'publikasi', 'keahlian', 'sertifikasi', 'penghargaan', 'aktivitas', 'dokumentasi', 'kreatif'],
+  ];
 
   const ALL_PROJECTS = D.projectFilters[0];
   const projectChips = D.projectFilters.filter(
@@ -625,23 +709,8 @@ export default function Portfolio() {
           <button className="iconbtn" aria-label="Toggle theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             {theme === 'dark' ? <Ic.sun /> : <Ic.moon />}
           </button>
-          <button className="iconbtn" aria-label="Open menu" onClick={() => setMenu(true)}><Ic.menu /></button>
+          
         </div>
-      </div>
-
-      <div className="sheet" data-open={String(menu)}>
-        <div className="topbar" style={{ position: 'static', border: 0, padding: 0, background: 'none' }}>
-          <b>Table of Contents</b>
-          <button className="iconbtn" aria-label="Close menu" onClick={() => setMenu(false)}><Ic.close /></button>
-        </div>
-        <ol>
-          {D.nav.map(([id, label, icon]) => {
-            const I = Ic[icon] || Ic.spark;
-            return (
-              <li key={id}><a href={'#' + id} onClick={() => setMenu(false)}><I className="nav-ic" />{label}</a></li>
-            );
-          })}
-        </ol>
       </div>
 
       <div className="layout">
@@ -682,7 +751,7 @@ export default function Portfolio() {
                   <span className="ln"><span>{p.firstName}</span></span>
                   <span className="ln"><span><em>{p.lastName}</em></span></span>
                 </h1>
-                <div className="type-wrap"><span>{typed}</span><span className="caret" /></div>
+                <div className="type-wrap"><Typewriter words={p.typed?.length ? p.typed : p.roles} /></div>
                 <p className="hero-lede">{p.lede}</p>
                 <div className="hero-actions">
                   <CvSelector
@@ -691,7 +760,10 @@ export default function Portfolio() {
                     variant="btn-solid"
                     onPick={(o) => say('Downloading CV: ' + o.label)}
                   />
-                  <DownloadBtn which="portfolio" variant="btn-yellow">Download Portfolio</DownloadBtn>
+                  <DownloadBtn which="portfolio" variant="btn-yellow"
+                              onDownload={(f) => say('Downloading ' + f.name)}>
+                    Download Portfolio
+                  </DownloadBtn>
                   {/* <a className="btn" href={'mailto:' + p.email}><Ic.mail />Contact Me</a> */}
                   <a className="btn" href={p.linkedin} target="_blank" rel="noopener noreferrer"><Ic.linkedin />LinkedIn</a>
                 </div>
@@ -995,7 +1067,10 @@ export default function Portfolio() {
                     variant="btn-solid"
                     onPick={(o) => say('Downloading CV: ' + o.label)}
                   />
-                  <DownloadBtn which="portfolio" variant="btn-yellow">Download Portfolio</DownloadBtn>
+                  <DownloadBtn which="portfolio" variant="btn-yellow"
+                              onDownload={(f) => say('Downloading ' + f.name)}>
+                    Download Portfolio
+                  </DownloadBtn>
                 </div>
               </div>
               <div className="rv">
@@ -1053,7 +1128,7 @@ export default function Portfolio() {
           <button className="modal-close" aria-label="Close" onClick={() => setModal(null)}><Ic.close /></button>
           {m && (
             <>
-              {m.img ? <img className="m-img" src={m.img} alt={m.alt} /> : <div className="m-img ph">Slot foto — {m.alt}</div>}
+              {m.img ? <img className="m-img" src={m.img} alt={m.alt} /> : <div className="m-img ph">Photo slot — {m.alt}</div>}
               <div className="m-body">
                 <span className="m-date">{m.date}</span>
                 <h3>{m.title}</h3>
@@ -1085,12 +1160,56 @@ export default function Portfolio() {
         </div>
       </div>
 
-      <button className="iconbtn totop" aria-label="Back to top" data-show={String(showTop)}
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-        <Ic.up />
-      </button>
+      <nav ref={tabbarRef} className={'tabbar' + (menu ? ' menu-open' : '')} aria-label="Quick navigation" style={{ '--i': glowIdx }}>
+        <span className="tabbar-glow" aria-hidden="true" />
+        {QUICK_TABS.map((t, i) => {
+          const I = Ic[t.icon];
+          return (
+            <a
+              key={t.id}
+              href={'#' + t.id}
+              className={'tab-item' + (glowIdx === i ? ' active' : '')}
+              aria-current={glowIdx === i ? 'true' : undefined}
+              onClick={goTo(t.id)}
+            >
+              <I /><span>{t.label}</span>
+            </a>
+          );
+        })}
+        <button
+          type="button"
+          className={'tab-item' + (glowIdx === QUICK_TABS.length ? ' active' : '')}
+          aria-expanded={menu}
+          aria-controls="more-menu"
+          onClick={() => setMenu((v) => !v)}
+        >
+          <Ic.grid /><span>More</span>
+        </button>
+      </nav>
 
-      <div className="toast" data-open={String(!!toast)}>{toast}</div>
+      <div className="more-scrim" data-open={String(menu)} onClick={() => setMenu(false)} aria-hidden="true" />
+      <div id="more-menu" className="more-menu" data-open={String(menu)} role="group" aria-label="More sections">
+        {MORE_GROUPS.map((group, gi) => (
+          <div className="more-group" key={gi}>
+            {group.map((id) => {
+              const n = NAV_MAP[id];
+              if (!n) return null;
+              const I = Ic[n.icon] || Ic.spark;
+              return (
+                <a
+                  key={id}
+                  href={'#' + id}
+                  className={'more-item' + (activeId === id ? ' active' : '')}
+                  aria-current={activeId === id ? 'true' : undefined}
+                  onClick={goTo(id)}
+                >
+                  <I /><span>{n.label}</span>
+                </a>
+              );
+            })}
+          </div>
+        ))}
+      </div>
     </>
   );
 }
