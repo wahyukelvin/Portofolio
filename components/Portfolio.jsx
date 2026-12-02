@@ -438,6 +438,7 @@ export default function Portfolio() {
   const [activeId, setActiveId] = useState('profil');
   const navLock = useRef(0);
   const tabbarRef = useRef(null);
+  const tabDragRef = useRef({ glowIdx: 0, pick: () => {} });
   const [tab, setTab] = useState(0);
   const [creativeTab, setCreativeTab] = useState(0);
   const [designExpanded, setDesignExpanded] = useState(false);
@@ -448,7 +449,6 @@ export default function Portfolio() {
   const [showTop, setShowTop] = useState(false);
   const barRef = useRef(null);
   const toastT = useRef(null);
-
   const [cover, setCover] = useState(true);
   const [coverClosing, setCoverClosing] = useState(false);
 
@@ -595,6 +595,105 @@ export default function Portfolio() {
   }, []);
 
   useEffect(() => {
+    const nav = tabbarRef.current;
+    if (!nav) return;
+
+    const COLS = QUICK_TABS.length + 1;  
+    const MAX_IDX = COLS - 1;             
+    const items = Array.from(nav.querySelectorAll('.tab-item'));
+    const markPeek = (i) => items.forEach((el, k) => el.classList.toggle('peek', k === i));
+
+    let drag = null;
+    let suppressClick = false;
+
+    /* efek bubble */
+    const tick = () => {
+      if (!drag) return;
+      drag.stretch *= 0.86;
+      nav.style.setProperty('--stretch', drag.stretch.toFixed(3));
+      drag.raf = requestAnimationFrame(tick);
+    };
+
+    const onDown = (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const r = nav.getBoundingClientRect();
+      const slotW = (r.width - 12) / COLS;
+      const left = r.left + 6;
+      const idx = tabDragRef.current.glowIdx;
+      const center = left + (idx + 0.5) * slotW;
+      if (Math.abs(e.clientX - center) > slotW / 2) return;   // hanya aktif bila menekan bubble
+      drag = {
+        id: e.pointerId, startX: e.clientX, lastX: e.clientX, grab: e.clientX - center,
+        left, slotW, hover: idx, moved: false, stretch: 0, raf: 0,
+      };
+      nav.classList.add('pressing');
+    };
+
+    const onMove = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved) {
+        if (Math.abs(e.clientX - drag.startX) < 5) return;   // di bawah 5px dianggap tap
+        drag.moved = true;
+        try { nav.setPointerCapture(e.pointerId); } catch {}
+        nav.classList.add('dragging');
+        markPeek(drag.hover);
+        drag.raf = requestAnimationFrame(tick);
+      }
+      const maxLeft = drag.slotW * MAX_IDX;
+      let x = e.clientX - drag.grab - drag.slotW / 2 - drag.left;
+      x = Math.max(0, Math.min(maxLeft, x));
+      drag.stretch = Math.min(1, drag.stretch + Math.abs(e.clientX - drag.lastX) / 16);
+      drag.lastX = e.clientX;
+      nav.style.setProperty('--gx', x + 'px');
+      const hover = Math.round(x / drag.slotW);
+      if (hover !== drag.hover) { drag.hover = hover; markPeek(hover); }
+    };
+
+    const finish = (e, commit) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag;
+      drag = null;
+      cancelAnimationFrame(d.raf);
+      nav.classList.remove('pressing', 'dragging');
+      nav.style.removeProperty('--stretch');
+      markPeek(-1);
+      try { nav.releasePointerCapture(d.id); } catch {}
+      if (!d.moved) return;   // tap biasa: biarkan klik normal bekerja
+
+      suppressClick = true;   // cegah klik "hantu" setelah geser
+      setTimeout(() => { suppressClick = false; }, 80);
+
+      const current = tabDragRef.current.glowIdx;
+      const target = commit ? d.hover : current;
+      nav.style.setProperty('--i', String(target));
+      nav.style.removeProperty('--gx');
+      if (target !== current) tabDragRef.current.pick(target);
+    };
+    const onUp = (e) => finish(e, true);
+    const onCancel = (e) => finish(e, false);
+
+    const onClickCapture = (e) => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); } };
+    const onDragStart = (e) => e.preventDefault();
+
+    nav.addEventListener('pointerdown', onDown);
+    nav.addEventListener('pointermove', onMove);
+    nav.addEventListener('click', onClickCapture, true);
+    nav.addEventListener('dragstart', onDragStart);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+
+    return () => {
+      if (drag) cancelAnimationFrame(drag.raf);
+      nav.removeEventListener('pointerdown', onDown);
+      nav.removeEventListener('pointermove', onMove);
+      nav.removeEventListener('click', onClickCapture, true);
+      nav.removeEventListener('dragstart', onDragStart);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
+  }, []);
+
+  useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { setModal(null); setMenu(false); } };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -648,7 +747,6 @@ export default function Portfolio() {
   const behavior = reduce ? 'auto' : 'smooth';
   el.scrollIntoView({ behavior, block: 'start' });
 
-  /* koreksi bila posisi meleset karena gambar lazy-load mengubah tinggi halaman */
   setTimeout(() => {
       const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
       if (Math.abs(el.getBoundingClientRect().top - pad) > 24) {
@@ -656,6 +754,14 @@ export default function Portfolio() {
         el.scrollIntoView({ behavior, block: 'start' });
       }
     }, 1000);
+  };
+
+  tabDragRef.current = {
+    glowIdx,
+    pick: (idx) => {
+      if (idx < QUICK_TABS.length) goTo(QUICK_TABS[idx].id)({ preventDefault() {} });
+      else setMenu(true);
+    },
   };
 
   const NAV_MAP = Object.fromEntries(D.nav.map(([id, label, icon]) => [id, { id, label, icon }]));
@@ -669,7 +775,7 @@ export default function Portfolio() {
     (f, i) => i === 0 || D.projects.some((pr) => pr.categories?.includes(f))
   );
   const filteredProjects = D.projects
-    .map((pr, idx) => ({ pr, idx }))   // idx = posisi asli, dipakai untuk modal
+    .map((pr, idx) => ({ pr, idx }))  
     .filter(({ pr }) => projectFilter === ALL_PROJECTS || pr.categories?.includes(projectFilter));
   const visibleProjects = projectExpanded
     ? filteredProjects

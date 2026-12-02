@@ -847,7 +847,9 @@ footer .fwrap { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content:
   background-size: 220% 220%;
   animation: intro-in .6s ease both, intro-gradient 14s ease-in-out infinite;
   overflow: hidden;
-  isolation: isolate;      
+  isolation: isolate;
+  touch-action: pan-y;                       
+  -webkit-user-select: none; user-select: none;      
 }
 .intro-cover.closing { animation: intro-out .5s ease both; pointer-events: none; }
 @keyframes intro-in { from { opacity: 0; } }
@@ -1087,9 +1089,15 @@ button.link-row { width: 100%; font: inherit; color: inherit; text-align: left; 
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, .85),
       0 6px 16px -8px color-mix(in srgb, var(--blue) 65%, transparent);
-    translate: calc(var(--i, 0) * 100%) 0;
-    transition: translate .45s cubic-bezier(.34, 1.4, .64, 1);
-    will-change: translate;
+        translate: var(--gx, calc(var(--i, 0) * 100%)) 0;
+    scale:
+      calc(1 + var(--press, 0) * .08 + var(--stretch, 0) * .12)
+      calc(1 + var(--press, 0) * .08 - var(--stretch, 0) * .08);
+    transition:
+      translate .45s cubic-bezier(.34, 1.4, .64, 1),
+      scale .35s cubic-bezier(.34, 1.56, .64, 1),
+      box-shadow .25s ease;
+    will-change: translate, scale;
   }
 
   .tab-item {
@@ -1102,6 +1110,7 @@ button.link-row { width: 100%; font: inherit; color: inherit; text-align: left; 
     color: var(--ink-soft); text-decoration: none;
     -webkit-tap-highlight-color: transparent;
     transition: color .25s ease, min-height .4s ease, padding .4s ease, gap .4s ease;
+    -webkit-user-drag: none;
   }
   .tab-item svg { width: 22px; height: 22px; transition: scale .25s ease; }
   .tab-item span {
@@ -1114,6 +1123,19 @@ button.link-row { width: 100%; font: inherit; color: inherit; text-align: left; 
   /* Mode mengecil: ikon saja */
   .tabbar.mini:not(.menu-open) .tab-item { min-height: 44px; padding: 0 2px; gap: 0; }
   .tabbar.mini:not(.menu-open) .tab-item span { max-height: 0; opacity: 0; }
+
+    /* ---------- Geser bubble (liquid) ---------- */
+  .tabbar.pressing .tabbar-glow { --press: 1; }
+  .tabbar.dragging .tabbar-glow {
+    transition: scale .12s ease-out, box-shadow .2s ease;   /* posisi mengikuti jari tanpa jeda */
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .6),
+      0 16px 28px -10px color-mix(in srgb, var(--blue) 60%, transparent);
+  }
+  .tabbar.dragging .tab-item.active:not(.peek) { color: var(--ink-soft); }
+  .tabbar.dragging .tab-item.active:not(.peek) svg { scale: 1; }
+  .tabbar.dragging .tab-item.peek { color: var(--blue); }
+  .tabbar.dragging .tab-item.peek svg { scale: 1.12; }
 
   /* ---------- Popup "More" ---------- */
   .more-scrim {
