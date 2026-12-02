@@ -674,11 +674,15 @@ export default function Portfolio() {
 
     const onClickCapture = (e) => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); } };
     const onDragStart = (e) => e.preventDefault();
+    const onContextMenu = (e) => e.preventDefault();
+    const onTouchMove = (e) => { if (drag && drag.moved && e.cancelable) e.preventDefault(); };
 
     nav.addEventListener('pointerdown', onDown);
     nav.addEventListener('pointermove', onMove);
     nav.addEventListener('click', onClickCapture, true);
     nav.addEventListener('dragstart', onDragStart);
+    nav.addEventListener('contextmenu', onContextMenu);
+    nav.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
 
@@ -688,6 +692,8 @@ export default function Portfolio() {
       nav.removeEventListener('pointermove', onMove);
       nav.removeEventListener('click', onClickCapture, true);
       nav.removeEventListener('dragstart', onDragStart);
+      nav.removeEventListener('contextmenu', onContextMenu);
+      nav.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
     };
@@ -1274,6 +1280,7 @@ export default function Portfolio() {
             <a
               key={t.id}
               href={'#' + t.id}
+              draggable="false"
               className={'tab-item' + (glowIdx === i ? ' active' : '')}
               aria-current={glowIdx === i ? 'true' : undefined}
               onClick={goTo(t.id)}

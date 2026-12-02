@@ -1228,3 +1228,13 @@ button.link-row { width: 100%; font: inherit; color: inherit; text-align: left; 
 @media (prefers-reduced-motion: reduce) {
   .tabbar, .tabbar-glow, .tab-item, .tab-item span, .more-menu { transition: none; }
 }
+
+@media (max-width: 1079px) {
+  .tabbar,
+  .tabbar * {
+    touch-action: none;              
+    -webkit-touch-callout: none;     
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
